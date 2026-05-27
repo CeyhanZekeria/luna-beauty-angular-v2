@@ -1,0 +1,923 @@
+<header class="header">
+  <button class="brand" (click)="go('home')">
+    <img src="assets/luna-logo.jpeg" alt="Luna Beauty logo">
+    <span>Luna Beauty</span>
+  </button>
+
+  <nav [class.open]="menuOpen">
+    <button (click)="go('home')" [class.active]="page === 'home'">Home</button>
+    <button (click)="go('shop')" [class.active]="page === 'shop'">Shop</button>
+    <button (click)="go('wishlist')" [class.active]="page === 'wishlist'">
+      Wishlist <span *ngIf="wishlistCount">({{ wishlistCount }})</span>
+    </button>
+    <button (click)="go('blog')" [class.active]="page === 'blog'">Blog</button>
+    <button (click)="go('account')" [class.active]="page === 'account'">My Account</button>
+    <button (click)="go('contact')" [class.active]="page === 'contact'">Contact</button>
+  </nav>
+
+  <div class="header-actions">
+    <input
+      [(ngModel)]="searchTerm"
+      (focus)="go('shop')"
+      placeholder="Search products..."
+    >
+
+    <button class="icon-btn" (click)="go('wishlist')">
+      ♡ <span *ngIf="wishlistCount">{{ wishlistCount }}</span>
+    </button>
+
+    <button class="cart-btn" (click)="cartDrawerOpen = true">
+      🛒 <span>{{ cartCount }}</span>
+    </button>
+
+    <button class="account-btn" *ngIf="!currentUser" (click)="go('login')">
+      Login
+    </button>
+
+    <button class="account-btn" *ngIf="currentUser" (click)="go('account')">
+      {{ currentUser.fullName }}
+    </button>
+
+    <button class="menu-btn" (click)="menuOpen = !menuOpen">☰</button>
+  </div>
+</header>
+
+<div class="toast" *ngIf="toastMessage">
+  {{ toastMessage }}
+</div>
+
+<main>
+  <section class="hero" *ngIf="page === 'home'">
+    <div class="hero-copy">
+      <p class="eyebrow">Korean beauty online shop</p>
+      <h1>Glow naturally with Luna Beauty.</h1>
+
+      <p>
+        Luna Beauty е Angular онлайн магазин за корейска козметика с реални K-beauty
+        продукти, wishlist, количка, checkout, login/register, product gallery,
+        описания, ревюта и Q&A.
+      </p>
+
+      <div class="buttons">
+        <button class="btn primary" (click)="go('shop')">Shop Collection</button>
+        <button class="btn secondary" (click)="filterCategory('Skincare')">Skincare</button>
+      </div>
+
+      <div class="hero-points">
+        <span>✓ Korean skincare</span>
+        <span>✓ Free shipping over €50</span>
+        <span>✓ 30-day returns</span>
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <img src="assets/luna-logo.jpeg" alt="Luna Beauty">
+    </div>
+  </section>
+
+  <section class="categories" *ngIf="page === 'home'">
+    <button (click)="filterCategory('Skincare')">
+      <span>🧴</span>
+      <strong>Skincare</strong>
+      <small>Korean glow routine</small>
+    </button>
+
+    <button (click)="filterCategory('Makeup')">
+      <span>💄</span>
+      <strong>Makeup</strong>
+      <small>Clean K-beauty look</small>
+    </button>
+
+    <button (click)="filterCategory('Hair Care')">
+      <span>✨</span>
+      <strong>Hair Care</strong>
+      <small>Shine and repair</small>
+    </button>
+
+    <button (click)="go('wishlist')">
+      <span>♡</span>
+      <strong>Wishlist</strong>
+      <small>Your saved products</small>
+    </button>
+  </section>
+
+  <section class="section promo" *ngIf="page === 'home'">
+    <div>
+      <p class="eyebrow">Special offer</p>
+      <h2>Get 10% off your first order</h2>
+      <p>Use code <strong>LUNA10</strong> and discover premium Korean beauty.</p>
+    </div>
+
+    <button class="btn primary" (click)="go('shop')">View Products</button>
+  </section>
+
+  <section
+    class="shop-page section"
+    [class.home-shop]="page === 'home'"
+    *ngIf="page === 'shop' || page === 'home'"
+  >
+    <aside class="filters" *ngIf="page === 'shop'">
+      <h3>Filters</h3>
+
+      <label>Category</label>
+      <select [(ngModel)]="categoryFilter">
+        <option value="All">All products</option>
+        <option value="Skincare">Skincare</option>
+        <option value="Makeup">Makeup</option>
+        <option value="Hair Care">Hair Care</option>
+      </select>
+
+      <label>Price up to: €{{ priceFilter }}</label>
+      <input type="range" min="5" max="120" [(ngModel)]="priceFilter">
+
+      <label>Rating</label>
+      <select [(ngModel)]="ratingFilter">
+        <option [ngValue]="0">All ratings</option>
+        <option [ngValue]="4">4★ and up</option>
+        <option [ngValue]="4.5">4.5★ and up</option>
+      </select>
+
+      <button class="btn primary full" (click)="clearFilters()">Clear All</button>
+    </aside>
+
+    <section class="products-area">
+      <div class="section-head">
+        <div>
+          <p class="breadcrumb">Home / Shop</p>
+          <h2>{{ page === 'home' ? 'Featured K-Beauty Products' : 'Shop Products' }}</h2>
+          <span>{{ filteredProducts.length }} products found</span>
+        </div>
+
+        <select [(ngModel)]="sortFilter">
+          <option value="default">Sort by: Default</option>
+          <option value="low">Price: Low to High</option>
+          <option value="high">Price: High to Low</option>
+          <option value="rating">Best Rating</option>
+        </select>
+      </div>
+
+      <div class="product-grid">
+        <article class="product-card" *ngFor="let product of filteredProducts">
+          <button class="product-image" (click)="openProduct(product)">
+            <span class="badge" *ngIf="product.badge">{{ product.badge }}</span>
+
+            <img
+              class="product-photo"
+              [src]="product.image"
+              [alt]="product.name"
+              (error)="useFallbackImage($event)"
+            >
+          </button>
+
+          <div class="product-body">
+            <p class="tag">{{ product.category }}</p>
+
+            <h3 (click)="openProduct(product)">{{ product.name }}</h3>
+
+            <p class="product-brand">{{ product.brand }}</p>
+            <p class="product-size">{{ product.size }}</p>
+
+            <p class="product-description">{{ product.description }}</p>
+
+            <div class="rating">★ {{ product.rating }}</div>
+
+            <strong class="price">€{{ product.price | number:'1.2-2' }}</strong>
+
+            <div class="card-actions">
+              <button class="btn primary" (click)="addToCart(product)">Add to Cart</button>
+
+              <button
+                class="wish"
+                [class.active-wish]="isWishlisted(product)"
+                (click)="toggleWishlist(product)"
+              >
+                {{ isWishlisted(product) ? '♥' : '♡' }}
+              </button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+  </section>
+
+  <section class="product-page section" *ngIf="page === 'product' && selectedProduct">
+    <p class="breadcrumb">
+      Home / {{ selectedProduct.category }} / {{ selectedProduct.name }}
+    </p>
+
+    <div class="product-detail">
+      <div class="detail-gallery">
+        <button
+          class="thumb"
+          *ngFor="let image of selectedProduct.images; let i = index"
+          [class.active-thumb]="selectedImageIndex === i"
+          (click)="selectProductImage(i)"
+        >
+          <img [src]="image" [alt]="selectedProduct.name" (error)="useFallbackImage($event)">
+        </button>
+      </div>
+
+      <div class="detail-image">
+        <button class="gallery-arrow left" (click)="previousProductImage()">‹</button>
+
+        <img
+          class="detail-photo"
+          [src]="getSelectedProductImage()"
+          [alt]="selectedProduct.name"
+          (error)="useFallbackImage($event)"
+        >
+
+        <button class="gallery-arrow right" (click)="nextProductImage()">›</button>
+      </div>
+
+      <div class="detail-info">
+        <p class="tag">{{ selectedProduct.brand }}</p>
+        <h1>{{ selectedProduct.name }}</h1>
+
+        <div class="rating">★★★★★ {{ selectedProduct.rating }} / 5</div>
+
+        <h2>€{{ selectedProduct.price | number:'1.2-2' }}</h2>
+
+        <p class="product-size">Размер: {{ selectedProduct.size }}</p>
+        <p>{{ selectedProduct.description }}</p>
+
+        <div class="buttons">
+          <button class="btn primary" (click)="addToCart(selectedProduct)">Add to Cart</button>
+
+          <button
+            class="btn secondary"
+            [class.active-wish]="isWishlisted(selectedProduct)"
+            (click)="toggleWishlist(selectedProduct)"
+          >
+            {{ isWishlisted(selectedProduct) ? 'Remove from Wishlist' : 'Add to Wishlist' }}
+          </button>
+        </div>
+
+        <button
+          class="btn secondary"
+          (click)="addToCart(selectedProduct); proceedToCheckout()"
+        >
+          Buy Now
+        </button>
+
+        <ul class="benefits">
+          <li>Free shipping on orders over €50</li>
+          <li>€4.99 shipping under €50</li>
+          <li>30-day return policy</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button
+        [class.active-tab]="activeProductTab === 'description'"
+        (click)="setProductTab('description')"
+      >
+        Description
+      </button>
+
+      <button
+        [class.active-tab]="activeProductTab === 'ingredients'"
+        (click)="setProductTab('ingredients')"
+      >
+        Ingredients
+      </button>
+
+      <button
+        [class.active-tab]="activeProductTab === 'reviews'"
+        (click)="setProductTab('reviews')"
+      >
+        Customer Reviews
+      </button>
+
+      <button
+        [class.active-tab]="activeProductTab === 'qa'"
+        (click)="setProductTab('qa')"
+      >
+        Q&A
+      </button>
+    </div>
+
+    <div class="tab-panel" [ngSwitch]="activeProductTab">
+      <p *ngSwitchCase="'description'">{{ selectedProduct.description }}</p>
+
+      <ul *ngSwitchCase="'ingredients'">
+        <li *ngFor="let ingredient of selectedProduct.ingredients">{{ ingredient }}</li>
+      </ul>
+
+      <div *ngSwitchCase="'reviews'">
+        <article class="review" *ngFor="let review of selectedProduct.reviews">
+          <strong>{{ review.author }}</strong>
+          <span>★ {{ review.rating }}/5</span>
+          <p>{{ review.text }}</p>
+        </article>
+      </div>
+
+      <div *ngSwitchCase="'qa'">
+        <article class="qa" *ngFor="let item of selectedProduct.qa">
+          <strong>Q: {{ item.question }}</strong>
+          <p>A: {{ item.answer }}</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="wishlist-page section" *ngIf="page === 'wishlist'">
+    <p class="breadcrumb">Home / Wishlist</p>
+    <h1>Wishlist</h1>
+
+    <p *ngIf="wishlistProducts.length === 0">
+      Your wishlist is empty. Go to the shop and save your favorite products.
+    </p>
+
+    <div class="product-grid" *ngIf="wishlistProducts.length > 0">
+      <article class="product-card" *ngFor="let product of wishlistProducts">
+        <button class="product-image" (click)="openProduct(product)">
+          <img
+            class="product-photo"
+            [src]="product.image"
+            [alt]="product.name"
+            (error)="useFallbackImage($event)"
+          >
+        </button>
+
+        <div class="product-body">
+          <p class="tag">{{ product.category }}</p>
+          <h3 (click)="openProduct(product)">{{ product.name }}</h3>
+          <p class="product-brand">{{ product.brand }}</p>
+          <p class="product-size">{{ product.size }}</p>
+          <strong class="price">€{{ product.price | number:'1.2-2' }}</strong>
+
+          <div class="card-actions">
+            <button class="btn primary" (click)="addToCart(product)">Add to Cart</button>
+            <button class="wish active-wish" (click)="toggleWishlist(product)">♥</button>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="cart-page section" *ngIf="page === 'cart'">
+    <p class="breadcrumb">Home / Shopping Cart</p>
+    <h1>Shopping Cart</h1>
+
+    <div class="error-list" *ngIf="checkoutErrors.length > 0">
+      <p *ngFor="let error of checkoutErrors">{{ error }}</p>
+    </div>
+
+    <div class="cart-layout">
+      <div class="panel">
+        <div class="cart-row head">
+          <strong>Product</strong>
+          <strong>Price</strong>
+          <strong>Quantity</strong>
+          <strong>Subtotal</strong>
+        </div>
+
+        <div class="cart-row" *ngFor="let item of cart">
+          <div class="cart-product">
+            <img class="cart-photo" [src]="item.image" [alt]="item.name" (error)="useFallbackImage($event)">
+
+            <p>
+              {{ item.name }}
+              <small>{{ item.brand }}</small>
+            </p>
+          </div>
+
+          <strong>€{{ item.price | number:'1.2-2' }}</strong>
+
+          <div>
+            <button (click)="qty(item.id, -1)">-</button>
+            {{ item.quantity }}
+            <button (click)="qty(item.id, 1)">+</button>
+          </div>
+
+          <strong>€{{ item.price * item.quantity | number:'1.2-2' }}</strong>
+        </div>
+
+        <p *ngIf="cart.length === 0">Your cart is empty.</p>
+
+        <button class="btn secondary" (click)="go('shop')">Continue Shopping</button>
+      </div>
+
+      <div class="panel summary">
+        <h2>Cart Summary</h2>
+        <p>Subtotal <strong>€{{ cartTotal | number:'1.2-2' }}</strong></p>
+        <p>Discount <strong>-€{{ discountAmount | number:'1.2-2' }}</strong></p>
+        <p>Shipping <strong>{{ shippingCost === 0 ? 'Free' : '€4.99' }}</strong></p>
+        <hr>
+        <p>Total <strong>€{{ grandTotal | number:'1.2-2' }}</strong></p>
+
+        <button
+          class="btn primary full"
+          [disabled]="cart.length === 0"
+          (click)="proceedToCheckout()"
+        >
+          Proceed to Checkout
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="checkout section" *ngIf="page === 'checkout'">
+    <p class="breadcrumb">Home / Checkout</p>
+    <h1>Checkout</h1>
+
+    <div class="error-list" *ngIf="checkoutErrors.length > 0">
+      <p *ngFor="let error of checkoutErrors">{{ error }}</p>
+    </div>
+
+    <div class="checkout-grid">
+      <form class="panel checkout-form">
+        <h2>Billing Details</h2>
+
+        <input
+          name="checkoutFullName"
+          [(ngModel)]="checkoutForm.fullName"
+          placeholder="Full name"
+        >
+
+        <input
+          name="checkoutEmail"
+          [(ngModel)]="checkoutForm.email"
+          placeholder="Email address"
+        >
+
+        <input
+          name="checkoutPhone"
+          [(ngModel)]="checkoutForm.phone"
+          placeholder="Phone number"
+        >
+
+        <input
+          name="checkoutAddress"
+          [(ngModel)]="checkoutForm.address"
+          placeholder="Shipping address"
+        >
+
+        <div class="payment-fields">
+          <input
+            name="checkoutCity"
+            [(ngModel)]="checkoutForm.city"
+            placeholder="City"
+          >
+
+          <input
+            name="checkoutPostalCode"
+            [(ngModel)]="checkoutForm.postalCode"
+            placeholder="Postal code"
+          >
+        </div>
+
+        <textarea
+          name="checkoutNote"
+          [(ngModel)]="checkoutForm.note"
+          placeholder="Additional information"
+        ></textarea>
+
+        <h3>Payment Method</h3>
+
+        <label>
+          <input
+            type="radio"
+            name="paymentMethod"
+            value="card"
+            [(ngModel)]="checkoutForm.paymentMethod"
+          >
+          Credit Card
+        </label>
+
+        <label>
+          <input
+            type="radio"
+            name="paymentMethod"
+            value="paypal"
+            [(ngModel)]="checkoutForm.paymentMethod"
+          >
+          PayPal
+        </label>
+
+        <div class="payment-fields" *ngIf="checkoutForm.paymentMethod === 'card'">
+          <input
+            name="cardNumber"
+            [(ngModel)]="checkoutForm.cardNumber"
+            placeholder="Card number"
+          >
+
+          <input
+            name="cardExpiry"
+            [(ngModel)]="checkoutForm.cardExpiry"
+            placeholder="MM/YY"
+          >
+
+          <input
+            name="cardCvc"
+            [(ngModel)]="checkoutForm.cardCvc"
+            placeholder="CVC"
+          >
+        </div>
+
+        <div class="promo-code-box">
+          <label>Promo code</label>
+
+          <div class="promo-code-row">
+            <input
+              name="discountCode"
+              [(ngModel)]="discountCode"
+              placeholder="Try LUNA10"
+            >
+
+            <button type="button" class="btn secondary" (click)="applyDiscount()">
+              Apply
+            </button>
+          </div>
+
+          <p class="success-message" *ngIf="discountApplied">{{ discountMessage }}</p>
+          <p class="error-message" *ngIf="discountMessage && !discountApplied">{{ discountMessage }}</p>
+
+          <button
+            type="button"
+            class="text-btn"
+            *ngIf="discountApplied"
+            (click)="removeDiscount()"
+          >
+            Remove promo code
+          </button>
+        </div>
+
+        <button type="button" class="btn primary full" (click)="placeOrder()">
+          Place Order
+        </button>
+      </form>
+
+      <div class="panel summary">
+        <h2>Order Summary</h2>
+
+        <div class="mini-item" *ngFor="let item of cart">
+          <img class="mini-photo" [src]="item.image" [alt]="item.name" (error)="useFallbackImage($event)">
+
+          <p>
+            {{ item.name }}
+            <small>x{{ item.quantity }}</small>
+          </p>
+
+          <strong>€{{ item.price * item.quantity | number:'1.2-2' }}</strong>
+        </div>
+
+        <p *ngIf="cart.length === 0">No items in cart.</p>
+
+        <hr>
+
+        <p>Subtotal <strong>€{{ cartTotal | number:'1.2-2' }}</strong></p>
+        <p>Discount <strong>-€{{ discountAmount | number:'1.2-2' }}</strong></p>
+        <p>Shipping <strong>{{ shippingCost === 0 ? 'Free' : '€4.99' }}</strong></p>
+        <p>Total <strong>€{{ grandTotal | number:'1.2-2' }}</strong></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="order section" *ngIf="page === 'order'">
+    <p class="breadcrumb">Home / Order Confirmation</p>
+
+    <div class="confirmation panel">
+      <div class="check">✓</div>
+      <h1>Thank you!</h1>
+      <p>Your order has been successfully placed.</p>
+      <p>Order Number: <strong>{{ orderNumber }}</strong></p>
+      <p>Items: <strong>{{ lastOrderItemsCount }}</strong></p>
+      <p>Total: <strong>€{{ lastOrderTotal | number:'1.2-2' }}</strong></p>
+
+      <button class="btn primary" (click)="go('shop')">Continue Shopping</button>
+    </div>
+  </section>
+
+  <section class="auth section" *ngIf="page === 'login'">
+    <div class="auth-card panel">
+      <p class="breadcrumb">Home / Login</p>
+      <h1>Login</h1>
+
+      <p class="demo-login">
+        Demo account: <strong>demo&#64;lunabeauty.com</strong> / <strong>Demo1234</strong>
+      </p>
+
+      <input
+        name="loginEmail"
+        [(ngModel)]="loginForm.email"
+        placeholder="Email address"
+      >
+
+      <input
+        name="loginPassword"
+        [(ngModel)]="loginForm.password"
+        type="password"
+        placeholder="Password"
+      >
+
+      <div class="error-list" *ngIf="authErrors.length > 0">
+        <p *ngFor="let error of authErrors">{{ error }}</p>
+      </div>
+
+      <button class="btn primary full" (click)="login()">Login</button>
+
+      <p>
+        Don't have an account?
+        <button class="text-btn" (click)="go('register')">Register</button>
+      </p>
+    </div>
+  </section>
+
+  <section class="auth section" *ngIf="page === 'register'">
+    <div class="auth-card panel">
+      <p class="breadcrumb">Home / Register</p>
+      <h1>Create Account</h1>
+
+      <input
+        name="registerFullName"
+        [(ngModel)]="registerForm.fullName"
+        placeholder="Full name"
+      >
+
+      <input
+        name="registerEmail"
+        [(ngModel)]="registerForm.email"
+        placeholder="Email address"
+      >
+
+      <input
+        name="registerPassword"
+        [(ngModel)]="registerForm.password"
+        type="password"
+        placeholder="Password"
+      >
+
+      <input
+        name="registerConfirmPassword"
+        [(ngModel)]="registerForm.confirmPassword"
+        type="password"
+        placeholder="Confirm password"
+      >
+
+      <div class="error-list" *ngIf="authErrors.length > 0">
+        <p *ngFor="let error of authErrors">{{ error }}</p>
+      </div>
+
+      <button class="btn primary full" (click)="register()">Register</button>
+
+      <p>
+        Already have an account?
+        <button class="text-btn" (click)="go('login')">Login</button>
+      </p>
+    </div>
+  </section>
+
+  <section class="account section" *ngIf="page === 'account'">
+    <p class="breadcrumb">Home / My Account</p>
+    <h1>My Account</h1>
+
+    <div class="account-grid" *ngIf="currentUser; else guestAccount">
+      <aside class="panel profile">
+        <div class="avatar">👤</div>
+        <h3>{{ currentUser.fullName }}</h3>
+        <p>{{ currentUser.email }}</p>
+
+        <button>Dashboard</button>
+        <button (click)="go('cart')">Cart</button>
+        <button (click)="go('wishlist')">Wishlist</button>
+        <button (click)="logout()">Logout</button>
+      </aside>
+
+      <div class="panel">
+        <h2>Welcome back, {{ currentUser.fullName }}!</h2>
+
+        <p>
+          From your account dashboard, you can view your cart, wishlist and demo order history.
+        </p>
+
+        <div class="stats">
+          <div>
+            <strong>{{ cartCount }}</strong>
+            <span>Cart Items</span>
+          </div>
+
+          <div>
+            <strong>{{ wishlistCount }}</strong>
+            <span>Wishlist Items</span>
+          </div>
+
+          <div>
+            <strong>€{{ cartTotal | number:'1.2-2' }}</strong>
+            <span>Cart Total</span>
+          </div>
+        </div>
+
+        <h3>Recent Orders</h3>
+
+        <table>
+          <tr>
+            <th>Order</th>
+            <th>Status</th>
+            <th>Total</th>
+          </tr>
+
+          <tr>
+            <td>{{ orderNumber || '#No recent order' }}</td>
+            <td>{{ orderNumber ? 'Completed' : 'No order yet' }}</td>
+            <td>€{{ lastOrderTotal | number:'1.2-2' }}</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+    <ng-template #guestAccount>
+      <div class="panel auth-prompt">
+        <h2>You are not logged in</h2>
+        <p>Please login or create an account to view your profile.</p>
+
+        <div class="buttons">
+          <button class="btn primary" (click)="go('login')">Login</button>
+          <button class="btn secondary" (click)="go('register')">Register</button>
+        </div>
+      </div>
+    </ng-template>
+  </section>
+
+  <section class="blog section" *ngIf="page === 'blog'">
+    <p class="breadcrumb">Home / Blog</p>
+    <h1>Beauty Blog</h1>
+
+    <div class="blog-layout">
+      <article class="blog-post panel">
+        <div class="blog-img"></div>
+        <p class="tag">Skincare</p>
+        <h2>How to build the perfect Korean skincare routine</h2>
+
+        <p>
+          Start with gentle cleansing, add toner, essence, serum, moisturizer and SPF.
+          K-beauty focuses on hydration, calm skin and daily protection.
+        </p>
+
+        <ul>
+          <li>Cleanser</li>
+          <li>Toner</li>
+          <li>Essence or serum</li>
+          <li>Moisturizer</li>
+          <li>SPF every morning</li>
+        </ul>
+      </article>
+
+      <aside class="panel sidebar">
+        <h3>Categories</h3>
+        <p>Skincare</p>
+        <p>Makeup</p>
+        <p>Hair Care</p>
+        <p>Tips & Tutorials</p>
+
+        <h3>Get 10% Off</h3>
+        <input
+          name="blogNewsletterEmail"
+          [(ngModel)]="newsletterEmail"
+          placeholder="Enter your email"
+        >
+        <button class="btn primary full" (click)="subscribeNewsletter()">Subscribe</button>
+        <p class="success-message" *ngIf="newsletterMessage">{{ newsletterMessage }}</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="contact section" *ngIf="page === 'contact'">
+    <p class="breadcrumb">Home / Contact Us</p>
+    <h1>Contact Us</h1>
+
+    <div class="contact-grid">
+      <div class="panel">
+        <h2>Get In Touch</h2>
+        <p>☎ (123) 456-7890</p>
+        <p>✉ info&#64;lunabeauty.com</p>
+        <p>⌚ Mon-Fri: 9am-6pm</p>
+        <p>📍 Sofia, Bulgaria</p>
+
+        <div class="map">Our Location</div>
+      </div>
+
+      <form class="panel contact-form">
+        <h2>Send Us a Message</h2>
+
+        <input
+          name="contactName"
+          [(ngModel)]="contactForm.name"
+          placeholder="Name"
+        >
+
+        <input
+          name="contactEmail"
+          [(ngModel)]="contactForm.email"
+          placeholder="Email Address"
+        >
+
+        <input
+          name="contactPhone"
+          [(ngModel)]="contactForm.phone"
+          placeholder="Phone Number"
+        >
+
+        <input
+          name="contactSubject"
+          [(ngModel)]="contactForm.subject"
+          placeholder="Subject"
+        >
+
+        <textarea
+          name="contactMessage"
+          [(ngModel)]="contactForm.message"
+          placeholder="Message"
+        ></textarea>
+
+        <label>
+          <input
+            type="checkbox"
+            name="contactSubscribe"
+            [(ngModel)]="contactForm.subscribe"
+          >
+          Subscribe to our newsletter
+        </label>
+
+        <div class="error-list" *ngIf="contactErrors.length > 0">
+          <p *ngFor="let error of contactErrors">{{ error }}</p>
+        </div>
+
+        <p class="success-message" *ngIf="contactSuccess">{{ contactSuccess }}</p>
+
+        <button type="button" class="btn primary full" (click)="sendContactMessage()">
+          Send Message
+        </button>
+      </form>
+    </div>
+  </section>
+</main>
+
+<aside class="drawer" [class.open]="cartDrawerOpen">
+  <div class="drawer-head">
+    <h2>Shopping Cart</h2>
+    <button (click)="cartDrawerOpen = false">×</button>
+  </div>
+
+  <p *ngIf="cart.length === 0">Your cart is empty.</p>
+
+  <div class="drawer-item" *ngFor="let item of cart">
+    <img class="drawer-photo" [src]="item.image" [alt]="item.name" (error)="useFallbackImage($event)">
+
+    <div>
+      <h4>{{ item.name }}</h4>
+      <p>€{{ item.price | number:'1.2-2' }} x {{ item.quantity }}</p>
+
+      <button (click)="qty(item.id, -1)">-</button>
+      <button (click)="qty(item.id, 1)">+</button>
+    </div>
+
+    <button (click)="removeFromCart(item.id)">Remove</button>
+  </div>
+
+  <div class="drawer-total">
+    <p>Total: <strong>€{{ grandTotal | number:'1.2-2' }}</strong></p>
+
+    <button class="btn secondary full" (click)="cartDrawerOpen = false; go('cart')">
+      View Cart
+    </button>
+
+    <button
+      class="btn primary full"
+      [disabled]="cart.length === 0"
+      (click)="cartDrawerOpen = false; proceedToCheckout()"
+    >
+      Checkout
+    </button>
+  </div>
+</aside>
+
+<div
+  class="overlay"
+  [class.show]="cartDrawerOpen"
+  (click)="cartDrawerOpen = false"
+></div>
+
+<footer>
+  <div class="newsletter">
+    <div>
+      <h3>Join Our Newsletter</h3>
+      <p>Get updates on new Korean beauty products, offers and skincare tips.</p>
+    </div>
+
+    <div>
+      <input
+        name="footerNewsletterEmail"
+        [(ngModel)]="newsletterEmail"
+        placeholder="Enter your email..."
+      >
+      <button class="btn secondary" (click)="subscribeNewsletter()">Subscribe</button>
+      <p class="success-message" *ngIf="newsletterMessage">{{ newsletterMessage }}</p>
+    </div>
+  </div>
+
+  <p>About | Contact | Privacy | Terms</p>
+  <p>© 2026 Luna Beauty</p>
+</footer>
